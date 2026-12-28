@@ -1,0 +1,14 @@
+{
+  "name": "ftv-voice-chat-web",
+  "version": "2.0.0",
+  "description": "Dual-Mode (Normal Worlds WebSocket + BDS HTTP) Proximity & Room Voice Chat for Minecraft Bedrock",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5",
+    "ws": "^8.18.0"
+  }
+}

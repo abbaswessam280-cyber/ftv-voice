@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: ftv-voice-chat
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: SERVER_SECRET
+        value: FTV_VOICE_SECRET_2026
