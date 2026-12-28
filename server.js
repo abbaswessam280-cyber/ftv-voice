@@ -1,6 +1,7 @@
 const express = require("express");
 const http = require("http");
 const path = require("path");
+const fs = require("fs");
 const crypto = require("crypto");
 const { Server } = require("socket.io");
 const { WebSocketServer } = require("ws");
@@ -12,24 +13,38 @@ const PROXIMITY_RANGE = Number(process.env.PROXIMITY_RANGE) || 24;
 const app = express();
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(__dirname));
+
+app.get("/", (_req, res) => {
+  const publicIndex = path.join(__dirname, "public", "index.html");
+  const rootIndex = path.join(__dirname, "index.html");
+  if (fs.existsSync(publicIndex)) return res.sendFile(publicIndex);
+  if (fs.existsSync(rootIndex)) return res.sendFile(rootIndex);
+  res
+    .status(404)
+    .send("ملف index.html غير موجود في المستودع. يرجى رفعه داخل مجلد public أو في المجلد الرئيسي.");
+});
 
 const server = http.createServer(app);
 
-// Socket.IO لمتصفحات اللاعبين (destroyUpgrade: false حتى لا يتعارض مع مسار /mc الخاص بماينكرافت)
+// Socket.IO لمتصفحات اللاعبين (destroyUpgrade: false حتى لا يتعارض مع WebSocket ماينكرافت)
 const io = new Server(server, {
   cors: { origin: "*" },
   destroyUpgrade: false
 });
 
-// WebSocket خاص بربط العوالم العادية عبر أمر /wsserver wss://YOUR-DOMAIN/mc
+// WebSocket خاص بربط العوالم العادية عبر /wsserver wss://YOUR-DOMAIN أو /mc
 const mcWss = new WebSocketServer({ noServer: true });
 
 server.on("upgrade", (req, socket, head) => {
   const urlPath = (req.url || "").split("?")[0];
-  if (urlPath === "/mc" || urlPath === "/mc/") {
+  if (urlPath.startsWith("/socket.io")) return;
+  if (urlPath === "/" || urlPath === "/mc" || urlPath === "/mc/") {
     mcWss.handleUpgrade(req, socket, head, (ws) => {
       mcWss.emit("connection", ws, req);
     });
+  } else {
+    socket.destroy();
   }
 });
 
@@ -149,7 +164,6 @@ function parseTagsFromStatusMessage(msg) {
 }
 
 mcWss.on("connection", (ws) => {
-  // إغلاق أي اتصال قديم
   if (activeMcWs && activeMcWs !== ws) {
     try { activeMcWs.close(); } catch (_) {}
   }
@@ -160,7 +174,6 @@ mcWss.on("connection", (ws) => {
 
   let pendingTagReqId = null;
 
-  // إشعار لطيف في العالم عند نجاح الربط
   sendMcCommand(ws, 'tellraw @a {"rawtext":[{"text":"§a[المايك] §fتم ربط العالم بصفحة المايك بنجاح! اضغط على جهاز المايك أو اكتب §e!مايك"}]}');
   sendMcCommand(ws, "scriptevent ftv:ws H|1");
   pushConnectedListToWs(true);
@@ -246,12 +259,10 @@ function computeAudioParams(listener, speaker, proximityRange) {
   const listenerPref = (listener.playerSettings && listener.playerSettings[speaker.name]) || { muted: false, volume: 100 };
   const speakerPref = (speaker.playerSettings && speaker.playerSettings[listener.name]) || { muted: false, volume: 100 };
 
-  // كتم متبادل تام إذا كتم أي طرف الآخر أو خفض صوته إلى 0%
   if (listenerPref.muted || speakerPref.muted || listenerPref.volume <= 0 || speakerPref.volume <= 0) {
     return { gain: 0, distance: dist !== null ? Math.round(dist) : null, blocked: true };
   }
 
-  // تقليل متبادل: إذا خفّض المتحدث صوت المستمع، يقل سماعه هو أيضاً بنفس النسبة
   const mutualScale = speakerPref.volume < 100 ? (speakerPref.volume / 100) : 1.0;
   const masterScale = (listener.masterVolume ?? 100) / 100;
   const targetScale = (listenerPref.volume ?? 100) / 100;
