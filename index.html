@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مايك ماينكرافت — اتصال سريع</title>
+  <style>
+    :root {
+      --bg: #080e1c;
+      --card: #111a2e;
+      --panel: #0b1222;
+      --border: #223150;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #152544, var(--bg) 68%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+    .mic-circle {
+      width: 86px;
+      height: 86px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.12);
+      border: 3px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.2s;
+    }
+    .mic-circle.speaking {
+      box-shadow: 0 0 0 12px rgba(34, 197, 94, 0.22);
+      transform: scale(1.06);
+    }
+    .mic-circle.muted {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.12);
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .status-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      margin-bottom: 16px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+    }
+    .status-pill.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    input.code-input {
+      width: 100%;
+      padding: 15px;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 12px;
+      text-align: center;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 14px;
+      direction: ltr;
+    }
+    input.code-input:focus { border-color: var(--blue); }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 15px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--green); color: #052e16; }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-muted { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .btn-active-red { background: var(--red); color: #fff; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--blue);
+      font-size: 13px;
+      padding: 10px;
+      margin-top: 8px;
+      border: 1px dashed var(--border);
+    }
+    .error-msg {
+      color: #fca5a5;
+      font-size: 13px;
+      min-height: 20px;
+      margin-top: 10px;
+    }
+    .hidden { display: none !important; }
+    .host-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      text-align: right;
+    }
+    .host-box p { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .cmd-code {
+      direction: ltr;
+      text-align: left;
+      background: #050a14;
+      border: 1px solid #1e2d4d;
+      color: #7dd3fc;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      word-break: break-all;
+      margin-bottom: 10px;
+      user-select: all;
+    }
+    .btn-copy {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 10px;
+      font-size: 13px;
+    }
+    .room-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .room-box strong { color: var(--blue); }
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .peers-list {
+      text-align: right;
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .peers-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .peer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+    }
+    .peer-vol { font-size: 12px; color: var(--green); font-weight: 600; }
+    .peer-vol.silent { color: var(--muted); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- شاشة الدخول البسيطة -->
+    <div id="loginView">
+      <div class="mic-circle">🎙️</div>
+      <div id="serverBadge" class="status-pill">جاري فحص اتصال ماينكرافت...</div>
+      <h1>مايك ماينكرافت</h1>
+      <p class="sub">افتح <strong>جهاز المايك</strong> داخل اللعبة واكتب <strong>رمز الربط (4 أرقام)</strong> هنا فقط.</p>
+      <input id="codeInput" class="code-input" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" />
+      <button id="connectBtn" class="btn-primary">اتصال بالمايك</button>
+      <div id="errorMsg" class="error-msg"></div>
+
+      <button id="toggleHostBtn" class="btn-ghost">أمر ربط العالم العادي (لصاحب العالم فقط) ▾</button>
+      <div id="hostBox" class="host-box hidden">
+        <p>إذا كنت تلعب في <strong>عالم عادي مع الأصدقاء</strong>، انسخ هذا الأمر والصقه في شات ماينكرافت مرة واحدة فقط لربط العالم:</p>
+        <div id="wsCmdText" class="cmd-code"></div>
+        <button id="copyCmdBtn" class="btn-copy">نسخ أمر الربط</button>
+      </div>
+    </div>
+
+    <!-- شاشة الاتصال النشطة -->
+    <div id="connectedView" class="hidden">
+      <div id="liveMicCircle" class="mic-circle">🎙️</div>
+      <h1 id="playerNameTitle">اللاعب</h1>
+      <div class="room-box">
+        الروم الحالي: <strong id="roomLabel">الصوت القريب العام</strong>
+        <div id="roomCodeLabel" style="font-size:12px; color:#94a3b8; margin-top:4px;"></div>
+      </div>
+
+      <div class="controls-row">
+        <button id="muteBtn" class="btn-muted">🔇 كتم المايك</button>
+        <button id="deafenBtn" class="btn-muted">🔇 كتم الكل</button>
+      </div>
+
+      <button id="disconnectBtn" class="btn-danger">قطع الاتصال</button>
+
+      <div class="peers-list">
+        <div class="peers-title">اللاعبون المتصلون بالصوت:</div>
+        <div id="peersContainer">
+          <div style="font-size:13px; color:#64748b; text-align:center;">لا يوجد لاعبون آخرون متصلون بعد</div>
+        </div>
+      </div>
+
+      <div class="hint">
+        اترك الصفحة مفتوحة في الخلفية، وتحكم بالكتم والصوت والرومات وصوت كل لاعب مباشرة من داخل ماينكرافت.
+      </div>
+    </div>
+  </div>
+
+  <div id="audioBank" style="display:none;"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const ICE_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun.cloudflare.com:3478" }
+      ]
+    };
+
+    const loginView = document.getElementById("loginView");
+    const connectedView = document.getElementById("connectedView");
+    const codeInput = document.getElementById("codeInput");
+    const connectBtn = document.getElementById("connectBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const serverBadge = document.getElementById("serverBadge");
+    const toggleHostBtn = document.getElementById("toggleHostBtn");
+    const hostBox = document.getElementById("hostBox");
+    const wsCmdText = document.getElementById("wsCmdText");
+    const copyCmdBtn = document.getElementById("copyCmdBtn");
+    const liveMicCircle = document.getElementById("liveMicCircle");
+    const playerNameTitle = document.getElementById("playerNameTitle");
+    const roomLabel = document.getElementById("roomLabel");
+    const roomCodeLabel = document.getElementById("roomCodeLabel");
+    const muteBtn = document.getElementById("muteBtn");
+    const deafenBtn = document.getElementById("deafenBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const peersContainer = document.getElementById("peersContainer");
+    const audioBank = document.getElementById("audioBank");
+
+    // توليد أمر /wsserver تلقائياً برابط موقعك الحالي
+    const wsProto = location.protocol === "https:" ? "wss" : "ws";
+    const fullWsCmd = `/wsserver ${wsProto}://${location.host}/mc`;
+    wsCmdText.textContent = fullWsCmd;
+
+    toggleHostBtn.addEventListener("click", () => {
+      hostBox.classList.toggle("hidden");
+    });
+
+    copyCmdBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(fullWsCmd);
+        copyCmdBtn.textContent = "تم النسخ! الصقه الآن في شات ماينكرافت";
+        setTimeout(() => (copyCmdBtn.textContent = "نسخ أمر الربط"), 2500);
+      } catch {
+        copyCmdBtn.textContent = "حدد الأمر بالأعلى وانسخه يدوياً";
+      }
+    });
+
+    let socket = null;
+    let localStream = null;
+    let audioCtx = null;
+    let wakeLock = null;
+    let myState = { muted: false, deafened: false };
+    const rtcPeers = new Map(); // peerSocketId -> { pc, gainNode, audioEl }
+
+    async function checkServerStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        if (data.mcConnected) {
+          const modeLabel = data.mode === "ws" ? "عالم متصل" : "سيرفر متصل";
+          serverBadge.textContent = `${modeLabel} (${data.onlineInGame} لاعب داخل اللعبة)`;
+          serverBadge.className = "status-pill ok";
+        } else {
+          serverBadge.textContent = "بانتظار ربط العالم أو دخول لاعب للسيرفر...";
+          serverBadge.className = "status-pill";
+        }
+      } catch {
+        serverBadge.textContent = "جاري الاتصال بالموقع...";
+        serverBadge.className = "status-pill";
+      }
+    }
+    checkServerStatus();
+    setInterval(checkServerStatus, 4000);
+
+    function startSpeakingDetector(stream) {
+      try {
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        function tick() {
+          if (!localStream) return;
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+          if (!myState.muted && avg > 16) {
+            liveMicCircle.classList.add("speaking");
+          } else {
+            liveMicCircle.classList.remove("speaking");
+          }
+          requestAnimationFrame(tick);
+        }
+        tick();
+      } catch (_) {}
+    }
+
+    function createPeerConnection(peerSocketId, initiator) {
+      if (rtcPeers.has(peerSocketId)) return rtcPeers.get(peerSocketId).pc;
+
+      const pc = new RTCPeerConnection(ICE_CONFIG);
+      const gainNode = audioCtx.createGain();
+      gainNode.gain.value = 0;
+      gainNode.connect(audioCtx.destination);
+
+      const audioEl = document.createElement("audio");
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      audioEl.muted = true;
+      audioBank.appendChild(audioEl);
+
+      rtcPeers.set(peerSocketId, { pc, gainNode, audioEl });
+
+      for (const track of localStream.getTracks()) {
+        pc.addTrack(track, localStream);
+      }
+
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate && socket) {
+          socket.emit("rtc_ice", { to: peerSocketId, candidate: ev.candidate });
+        }
+      };
+
+      pc.ontrack = (ev) => {
+        const remoteStream = ev.streams[0];
+        audioEl.srcObject = remoteStream;
+        audioEl.play().catch(() => {});
+        try {
+          const src = audioCtx.createMediaStreamSource(remoteStream);
+          src.connect(gainNode);
+        } catch (_) {
+          audioEl.muted = false;
+        }
+      };
+
+      if (initiator) {
+        pc.createOffer().then((offer) => {
+          return pc.setLocalDescription(offer).then(() => {
+            if (socket) socket.emit("rtc_offer", { to: peerSocketId, offer });
+          });
+        }).catch(() => {});
+      }
+
+      return pc;
+    }
+
+    function removePeer(peerSocketId) {
+      const entry = rtcPeers.get(peerSocketId);
+      if (!entry) return;
+      try { entry.pc.close(); } catch (_) {}
+      try { entry.gainNode.disconnect(); } catch (_) {}
+      try { entry.audioEl.remove(); } catch (_) {}
+      rtcPeers.delete(peerSocketId);
+    }
+
+    function updateControlsUI() {
+      if (localStream) {
+        for (const t of localStream.getAudioTracks()) {
+          t.enabled = !myState.muted;
+        }
+      }
+      liveMicCircle.classList.toggle("muted", myState.muted);
+      liveMicCircle.textContent = myState.muted ? "🔇" : "🎙️";
+
+      muteBtn.textContent = myState.muted ? "🎙️ فتح المايك" : "🔇 كتم المايك";
+      muteBtn.className = myState.muted ? "btn-active-red" : "btn-muted";
+
+      deafenBtn.textContent = myState.deafened ? "🔊 تشغيل السماعة" : "🔇 كتم الكل";
+      deafenBtn.className = myState.deafened ? "btn-active-red" : "btn-muted";
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      const code = codeInput.value.trim();
+      errorMsg.textContent = "";
+      if (code.length < 4) {
+        errorMsg.textContent = "أدخل رمز الربط المكوّن من 4 أرقام أولاً.";
+        return;
+      }
+
+      connectBtn.disabled = true;
+      connectBtn.textContent = "جاري الاتصال...";
+
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") await audioCtx.resume();
+
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        startSpeakingDetector(localStream);
+
+        if ("wakeLock" in navigator) {
+          try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+        }
+      } catch (err) {
+        errorMsg.textContent = "يجب السماح للمتصفح بالوصول إلى الميكروفون (وتأكد أن الرابط يبدأ بـ https).";
+        connectBtn.disabled = false;
+        connectBtn.textContent = "اتصال بالمايك";
+        return;
+      }
+
+      socket = io();
+
+      socket.on("connect", () => {
+        socket.emit("pair", { code });
+      });
+
+      socket.on("pair_error", (msg) => {
+        errorMsg.textContent = msg;
+        cleanupAll();
+      });
+
+      socket.on("paired", ({ name, existingPeers }) => {
+        playerNameTitle.textContent = name;
+        loginView.classList.add("hidden");
+        connectedView.classList.remove("hidden");
+        connectBtn.disabled = false;
+        connectBtn.textContent = "اتصال بالمايك";
+
+        for (const peer of existingPeers) {
+          createPeerConnection(peer.socketId, true);
+        }
+      });
+
+      socket.on("peer_left", ({ socketId }) => {
+        removePeer(socketId);
+      });
+
+      socket.on("rtc_offer", async ({ from, offer }) => {
+        const pc = createPeerConnection(from, false);
+        await pc.setRemoteDescription(new RTCSessionDescription(offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit("rtc_answer", { to: from, answer });
+      });
+
+      socket.on("rtc_answer", async ({ from, answer }) => {
+        const entry = rtcPeers.get(from);
+        if (entry) {
+          await entry.pc.setRemoteDescription(new RTCSessionDescription(answer));
+        }
+      });
+
+      socket.on("rtc_ice", async ({ from, candidate }) => {
+        const entry = rtcPeers.get(from);
+        if (entry && candidate) {
+          try { await entry.pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (_) {}
+        }
+      });
+
+      socket.on("voice_state", ({ me, peers }) => {
+        myState.muted = me.muted;
+        myState.deafened = me.deafened;
+        updateControlsUI();
+
+        roomLabel.textContent = me.room.name || "الصوت القريب العام";
+        roomCodeLabel.textContent = me.room.code ? `رمز الروم: ${me.room.code}` : "تسمع القريبين منك حسب المسافة";
+
+        if (peers.length === 0) {
+          peersContainer.innerHTML = `<div style="font-size:13px; color:#64748b; text-align:center;">لا يوجد لاعبون آخرون متصلون بالصوت حالياً</div>`;
+        } else {
+          peersContainer.innerHTML = "";
+          for (const p of peers) {
+            const entry = rtcPeers.get(p.socketId);
+            if (entry) {
+              entry.gainNode.gain.setTargetAtTime(p.gain, audioCtx.currentTime, 0.05);
+              if (!entry.audioEl.muted) {
+                entry.audioEl.volume = Math.min(1, p.gain);
+              }
+            }
+
+            const div = document.createElement("div");
+            div.className = "peer-item";
+            const pct = Math.round(p.gain * 100);
+            let statusTxt = pct > 0 ? `🔊 ${pct}%` : "🔇 صامت";
+            if (p.distance !== null && p.sameRoom) statusTxt += ` (${p.distance}م)`;
+            if (!p.sameRoom) statusTxt = "روم آخر";
+
+            div.innerHTML = `
+              <span>${p.muted ? "🔇" : "🎙️"} ${p.name}</span>
+              <span class="peer-vol ${pct === 0 ? "silent" : ""}">${statusTxt}</span>
+            `;
+            peersContainer.appendChild(div);
+          }
+        }
+      });
+
+      socket.on("mc_offline", () => {
+        errorMsg.textContent = "انقطع الاتصال لأنك خرجت من العالم أو السيرفر.";
+        cleanupAll();
+      });
+    });
+
+    muteBtn.addEventListener("click", () => {
+      myState.muted = !myState.muted;
+      updateControlsUI();
+      if (socket) socket.emit("web_action", { type: "toggleMute", value: myState.muted });
+    });
+
+    deafenBtn.addEventListener("click", () => {
+      myState.deafened = !myState.deafened;
+      updateControlsUI();
+      if (socket) socket.emit("web_action", { type: "toggleDeafen", value: myState.deafened });
+    });
+
+    function cleanupAll() {
+      for (const id of Array.from(rtcPeers.keys())) removePeer(id);
+      if (socket) { try { socket.disconnect(); } catch (_) {} socket = null; }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      if (wakeLock) { try { wakeLock.release(); } catch (_) {} wakeLock = null; }
+      if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
+      connectedView.classList.add("hidden");
+      loginView.classList.remove("hidden");
+      connectBtn.disabled = false;
+      connectBtn.textContent = "اتصال بالمايك";
+    }
+
+    disconnectBtn.addEventListener("click", cleanupAll);
+  </script>
+</body>
+</html>
